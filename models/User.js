@@ -41,11 +41,10 @@ const userSchema = new mongoose.Schema({
     }]
 });
 
-userSchema.pre('save', function(next) {
+userSchema.pre('save', async function() {
     if (this.university) {
         this.university = this.university.toLowerCase();
     }
-    next();
 });
 
 userSchema.set('toJSON', {

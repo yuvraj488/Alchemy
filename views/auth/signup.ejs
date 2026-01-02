@@ -256,12 +256,10 @@
             
             // Reset classes
             notification.className = 'cool-notification';
-            
-            // Add new classes
             notification.classList.add(type);
             messageEl.textContent = message;
             
-            // Show notification with animation
+            // Show notification
             requestAnimationFrame(() => {
                 notification.classList.add('show');
             });
@@ -297,24 +295,24 @@
                     const data = await response.json();
                     
                     if (response.ok) {
-                        // Show OTP input
                         registrationFields.style.display = 'none';
                         otpContainer.style.display = 'block';
                         submitButton.innerHTML = '<i class="ri-shield-check-line"></i> Verify';
                         isVerificationStep = true;
                         showNotification('Verification code sent to your email!', 'success');
                     } else {
-                        showNotification(data.error);
+                        showNotification(data.error || 'Signup failed');
                     }
                 } else {
                     // Second step: Verify OTP
+                    const otpValue = document.getElementById('otpInput').value.trim();
                     const response = await fetch('/auth/verify-otp', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                         },
                         body: JSON.stringify({
-                            otp: document.getElementById('otpInput').value
+                            otp: otpValue
                         }),
                     });
                     
@@ -326,7 +324,7 @@
                             window.location.href = '/';
                         }, 1500);
                     } else {
-                        showNotification(data.error);
+                        showNotification(data.error || 'Invalid verification code');
                     }
                 }
             } catch (error) {

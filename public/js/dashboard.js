@@ -458,7 +458,17 @@ async function updateNotificationCounts() {
 function handleApply(projectId, positionTitle) {
     // Check if profile is completed
     if (!user.profileCompleted) {
-        showCoolNotification('Please complete your profile before applying for positions. Go to Profile page to complete your profile.', 'error');
+        showCoolNotification(
+            `<div class="notification-content-wrapper">
+                <div class="notification-icon">
+                    <i class="ri-profile-line"></i>
+                </div>
+                <div class="notification-text">
+                    Please complete your profile before applying for positions.
+                </div>
+            </div>`, 
+            'mint'
+        );
         return;
     }
 
@@ -496,12 +506,22 @@ function hasApplied(project, position) {
     });
 }
 
-// Add this function to handle messaging
+// Update the sendProjectMessage function
 function sendProjectMessage(adminId, adminName, projectTitle, positions) {
     try {
         // Check if profile is completed
         if (!user.profileCompleted) {
-            alert('Please complete your profile before messaging. Go to Profile page to complete your profile.');
+            showCoolNotification(
+                `<div class="notification-content-wrapper">
+                    <div class="notification-icon">
+                        <i class="ri-profile-line"></i>
+                    </div>
+                    <div class="notification-text">
+                        Please complete your profile before messaging.
+                    </div>
+                </div>`, 
+                'success'
+            );
             return;
         }
 
@@ -521,7 +541,7 @@ function sendProjectMessage(adminId, adminName, projectTitle, positions) {
         window.location.href = `/messages?userId=${adminId}&username=${encodedUsername}&message=${encodedMessage}`;
     } catch (error) {
         console.error('Error redirecting to messages:', error);
-        alert('Failed to open message window');
+        showCoolNotification('Failed to open message window', 'error');
     }
 }
 
@@ -674,46 +694,6 @@ function updateCharCount(element, counterId) {
     return words <= maxWords;
 }
 
-// Add this function at the top of the file
-function showCoolNotification(message, type = 'error') {
-    // Create notification element if it doesn't exist
-    let notification = document.getElementById('coolNotification');
-    if (!notification) {
-        notification = document.createElement('div');
-        notification.id = 'coolNotification';
-        notification.className = 'cool-notification';
-        notification.innerHTML = `
-            <div class="notification-icon">
-                <i class="ri-error-warning-line error-icon"></i>
-                <i class="ri-checkbox-circle-line success-icon"></i>
-            </div>
-            <div class="notification-content">
-                <p class="notification-message" id="notificationMessage"></p>
-            </div>
-        `;
-        document.body.appendChild(notification);
-    }
-
-    // Reset classes and set new content
-    notification.className = 'cool-notification';
-    notification.classList.add(type);
-    document.getElementById('notificationMessage').textContent = message;
-
-    // Show notification
-    requestAnimationFrame(() => {
-        notification.classList.add('show');
-    });
-
-    // Hide notification after delay
-    setTimeout(() => {
-        notification.style.animation = 'bounceOut 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
-        setTimeout(() => {
-            notification.classList.remove('show');
-            notification.style.animation = '';
-        }, 500);
-    }, 3000);
-}
-
 // Add these styles to dashboard.css
 const style = document.createElement('style');
 style.textContent = `
@@ -722,7 +702,6 @@ style.textContent = `
         top: -100px;
         left: 50%;
         transform: translateX(-50%);
-        background: white;
         padding: 16px 24px;
         border-radius: 12px;
         box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
@@ -732,58 +711,35 @@ style.textContent = `
         z-index: 1000;
         transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
         min-width: 300px;
-        border-left: 4px solid;
+        backdrop-filter: blur(10px);
     }
 
-    .cool-notification.error {
-        background: #fff5f5;
-        border-color: #ff4757;
+    .cool-notification.mint {
+        background: #ADEFD1;
+        border-left: 4px solid #00203F;
     }
 
-    .cool-notification.success {
-        background: #f0fff4;
-        border-color: #00203F;
+    .notification-content-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .cool-notification.mint .notification-icon {
+        font-size: 24px;
+        color: #00203F;
+    }
+
+    .cool-notification.mint .notification-text {
+        color: #00203F;
+        font-size: 0.95rem;
+        font-weight: 500;
     }
 
     .cool-notification.show {
         top: 20px;
         animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-    }
-
-    .notification-icon {
-        font-size: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .error-icon {
-        color: #ff4757;
-        display: none;
-    }
-
-    .success-icon {
-        color: #00203F;
-        display: none;
-    }
-
-    .cool-notification.error .error-icon {
-        display: block;
-    }
-
-    .cool-notification.success .success-icon {
-        display: block;
-    }
-
-    .notification-content {
-        flex: 1;
-    }
-
-    .notification-message {
-        margin: 0;
-        font-size: 0.95rem;
-        font-weight: 500;
-        color: #2d3436;
     }
 
     @keyframes bounceIn {
@@ -815,3 +771,281 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// Add these styles for the enhanced notification
+const notificationStyles = document.createElement('style');
+notificationStyles.textContent = `
+    .cool-notification {
+        position: fixed;
+        top: -100px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, var(--sailor-blue) 0%, #004a7c 100%);
+        padding: 16px 24px;
+        border-radius: 12px;
+        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 1000;
+        transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        min-width: 300px;
+        border-left: 4px solid var(--mint);
+        backdrop-filter: blur(10px);
+    }
+
+    .cool-notification.error {
+        background: linear-gradient(135deg, #ff4757 0%, #ff6b81 100%);
+        border-left: 4px solid #ff6b81;
+    }
+
+    .cool-notification.success {
+        background: linear-gradient(135deg, #00203F 0%, #004a7c 100%);
+        border-left: 4px solid #ADEFD1;
+    }
+
+    .cool-notification.show {
+        top: 20px;
+        animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    .notification-icon {
+        font-size: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+
+    .notification-content {
+        flex: 1;
+        color: white;
+    }
+
+    .notification-message {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .notification-message i {
+        font-size: 1.2rem;
+    }
+
+    .notification-message a {
+        transition: all 0.3s ease;
+    }
+
+    .notification-message a:hover {
+        opacity: 0.8;
+        transform: translateY(-1px);
+    }
+
+    @keyframes bounceIn {
+        0% {
+            top: -100px;
+            transform: translateX(-50%) scale(0.8);
+        }
+        50% {
+            top: 30px;
+            transform: translateX(-50%) scale(1.1);
+        }
+        100% {
+            top: 20px;
+            transform: translateX(-50%) scale(1);
+        }
+    }
+
+    @keyframes bounceOut {
+        0% {
+            top: 20px;
+            transform: translateX(-50%) scale(1);
+            opacity: 1;
+        }
+        100% {
+            top: -100px;
+            transform: translateX(-50%) scale(0.8);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(notificationStyles);
+
+// Update the showCoolNotification function to handle HTML content properly
+function showCoolNotification(message, type = 'error') {
+    let notification = document.getElementById('coolNotification');
+    if (!notification) {
+        notification = document.createElement('div');
+        notification.id = 'coolNotification';
+        notification.className = 'cool-notification';
+        notification.innerHTML = `
+            <div class="notification-content">
+                <div class="notification-message" id="notificationMessage"></div>
+            </div>
+        `;
+        document.body.appendChild(notification);
+    }
+
+    // Reset classes and set new content
+    notification.className = 'cool-notification';
+    notification.classList.add(type);
+    document.getElementById('notificationMessage').innerHTML = message;
+
+    // Show notification
+    requestAnimationFrame(() => {
+        notification.classList.add('show');
+    });
+
+    // Hide notification after delay
+    setTimeout(() => {
+        notification.style.animation = 'bounceOut 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+        setTimeout(() => {
+            notification.classList.remove('show');
+            notification.style.animation = '';
+        }, 500);
+    }, 3000);
+}
+
+// Add these additional styles for the enhanced notification
+const additionalStyles = document.createElement('style');
+additionalStyles.textContent = `
+    .cool-notification.warning {
+        background: linear-gradient(135deg, #f7b731 0%, #f0932b 100%);
+        border-left: 4px solid #ffdd59;
+        min-width: 350px;
+        padding: 0;
+    }
+
+    .notification-content-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 20px;
+    }
+
+    .notification-icon-large {
+        background: rgba(255, 255, 255, 0.2);
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .notification-icon-large i {
+        font-size: 28px;
+        color: white;
+    }
+
+    .notification-text {
+        flex: 1;
+    }
+
+    .notification-text h4 {
+        color: white;
+        margin: 0 0 5px 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .notification-text p {
+        color: rgba(255, 255, 255, 0.9);
+        margin: 0 0 12px 0;
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+
+    .profile-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        text-decoration: none;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .profile-link:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-2px);
+    }
+
+    .profile-link i {
+        font-size: 1.1rem;
+        transition: transform 0.3s ease;
+    }
+
+    .profile-link:hover i {
+        transform: translateX(3px);
+    }
+
+    @keyframes slideIn {
+        0% {
+            transform: translateX(-50%) translateY(-100%);
+            opacity: 0;
+        }
+        100% {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .cool-notification.warning.show {
+        animation: slideIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+    }
+
+    @keyframes pulseIcon {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+
+    .notification-icon-large i {
+        animation: pulseIcon 2s ease infinite;
+    }
+`;
+document.head.appendChild(additionalStyles);
+
+// Add the notification function and styles
+function showNotification(message, type = 'error') {
+    let notification = document.getElementById('coolNotification');
+    if (!notification) {
+        notification = document.createElement('div');
+        notification.id = 'coolNotification';
+        notification.className = 'cool-notification';
+        notification.innerHTML = `
+            <div class="notification-content">
+                <p class="notification-message" id="notificationMessage"></p>
+            </div>
+        `;
+        document.body.appendChild(notification);
+    }
+
+    // Reset classes and set new content
+    notification.className = 'cool-notification';
+    notification.classList.add(type);
+    document.getElementById('notificationMessage').innerHTML = message;
+
+    // Show notification
+    requestAnimationFrame(() => {
+        notification.classList.add('show');
+    });
+
+    // Hide notification after delay
+    setTimeout(() => {
+        notification.style.animation = 'bounceOut 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+        setTimeout(() => {
+            notification.classList.remove('show');
+            notification.style.animation = '';
+        }, 500);
+    }, 3000);
+}

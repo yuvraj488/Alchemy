@@ -1,29 +1,32 @@
 {
-  "name": "collabcrew",
+  "name": "achemy-perfect",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "",
+  "main": "app.js",
   "scripts": {
-    "start": "node index.js",
-    "dev": "nodemon index.js",
-    "build": "npm install",
-    "postinstall": "npm run build"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vanshnagpal1902/Alchemy.git"
+  },
+  "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "dotenv": "^16.4.5",
-    "ejs": "^3.1.10",
-    "express": "^4.21.1",
-    "express-ejs-layouts": "^2.5.1",
-    "express-session": "^1.18.1",
-    "mongoose": "^8.8.0",
-    "multer": "^1.4.5-lts.1",
-    "nodemailer": "^6.9.16",
-    "socket.io": "^4.8.1"
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/vanshnagpal1902/Alchemy/issues"
   },
-  "engines": {
-    "node": ">=14.0.0"
+  "homepage": "https://github.com/vanshnagpal1902/Alchemy#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.2.3",
+    "ejs": "^3.1.10",
+    "express": "^5.2.1",
+    "express-session": "^1.18.2",
+    "mongoose": "^9.1.1",
+    "multer": "^2.0.2",
+    "nodemailer": "^7.0.12",
+    "socket.io": "^4.8.3"
   }
 }

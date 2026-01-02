@@ -1,11 +1,9 @@
 const mongoose = require('mongoose');
 
 const connectDB = async () => {
+    const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/platform_db';
     try {
-        await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/platform_db', {
-            useNewUrlParser: true,
-            useUnifiedTopology: true
-        });
+        await mongoose.connect(uri);
         console.log('MongoDB connected successfully');
     } catch (error) {
         console.error('MongoDB connection error:', error);
@@ -13,4 +11,4 @@ const connectDB = async () => {
     }
 };
 
-module.exports = connectDB; 
+module.exports = connectDB;

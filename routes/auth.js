@@ -25,22 +25,28 @@ router.post('/login', async (req, res) => {
     try {
         const { username, password } = req.body;
         
-        // Find user with applications
+        // Validate input
+        if (!username || !password) {
+            return res.status(400).json({ error: 'Username and password are required' });
+        }
+
+        // Find user
         const user = await User.findOne({ username });
         
         if (!user) {
             return res.status(400).json({ error: 'User not found' });
         }
 
-        // Compare passwords directly
+        // Compare passwords directly (since we're storing plain text)
         if (password !== user.password) {
             return res.status(400).json({ error: 'Invalid password' });
         }
 
-        // Store complete user data in session
+        // Set session data
         req.session.user = {
             id: user._id,
             username: user.username,
+            email: user.email,
             role: user.role,
             isAdmin: user.role === 'admin',
             applications: user.applications || [],
@@ -66,30 +72,40 @@ router.post('/signup', async (req, res) => {
     try {
         const { username, email, password } = req.body;
         
+        // Validate input
+        if (!username || !email || !password) {
+            return res.status(400).json({ error: 'All fields are required' });
+        }
+
         // Check if user exists
-        const existingUser = await User.findOne({ $or: [{ email }, { username }] });
+        const existingUser = await User.findOne({ 
+            $or: [{ email }, { username }] 
+        });
+        
         if (existingUser) {
-            return res.status(400).json({ error: 'Username or email already exists' });
+            return res.status(400).json({ 
+                error: 'Username or email already exists' 
+            });
         }
 
         // Generate OTP
         const otp = generateOTP();
         
         try {
-            // Send verification email first
+            // Send verification email
             await sendVerificationOTP(email, otp);
             
-            // Only save OTP and user data if email was sent successfully
+            // Save OTP
             await OTP.create({
                 email,
                 otp: await bcrypt.hash(otp, 10)
             });
 
-            // Store user data in session temporarily
+            // Store user data in session
             req.session.pendingUser = {
                 username,
                 email,
-                password  // Store password directly without hashing
+                password
             };
 
             res.json({ 
@@ -99,7 +115,7 @@ router.post('/signup', async (req, res) => {
         } catch (emailError) {
             console.error('Email sending failed:', emailError);
             res.status(500).json({ 
-                error: 'Failed to send verification email. Please try again.'
+                error: 'Failed to send verification email' 
             });
         }
     } catch (error) {
@@ -111,7 +127,7 @@ router.post('/signup', async (req, res) => {
 // Verify OTP and complete signup
 router.post('/verify-otp', async (req, res) => {
     try {
-        const { otp } = req.body;
+        const otpInput = String(req.body.otp).trim(); // Trim whitespace and ensure string
         const pendingUser = req.session.pendingUser;
 
         if (!pendingUser) {
@@ -125,16 +141,18 @@ router.post('/verify-otp', async (req, res) => {
         }
 
         // Verify OTP
-        const validOTP = await bcrypt.compare(otp, otpDoc.otp);
+        const validOTP = await bcrypt.compare(otpInput, otpDoc.otp);
         if (!validOTP) {
+            console.error('OTP mismatch for email:', pendingUser.email, 'Input length:', otpInput.length);
             return res.status(400).json({ error: 'Invalid OTP' });
         }
 
-        // Create new user with plain text password
+        // Create new user with hashed password
+        const hashedPassword = await bcrypt.hash(pendingUser.password, 10);
         const user = new User({
             username: pendingUser.username,
             email: pendingUser.email,
-            password: pendingUser.password,  // Store password directly
+            password: hashedPassword,  // Store hashed password
             role: 'user'
         });
 

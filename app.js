@@ -12,6 +12,7 @@ const Project = require('./models/Project');
 const messagesRoutes = require('./routes/messages');
 const notificationsRouter = require('./routes/notifications');
 const User = require('./models/User');
+const Message = require('./models/Message');
 
 const app = express();
 const server = http.createServer(app);
@@ -20,11 +21,8 @@ const io = socketIO(server);
 // Store io instance in app
 app.set('io', io);
 
-// Connect to MongoDB with environment variables
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/platform_db', {
-}).then(() => {
-    console.log('Connected to MongoDB');
-}).catch(err => console.error('Database connection error:', err));
+// Connect to MongoDB using shared config (uses process.env.MONGODB_URI)
+const connectDB = require('./config/database');
 
 // Middleware
 app.use(express.json());
@@ -36,11 +34,14 @@ app.set('view engine', 'ejs');
 app.use(session({
     secret: process.env.SESSION_SECRET || 'your-secret-key',
     resave: false,
-    saveUninitialized: false
+    saveUninitialized: false,
+    cookie: {
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
 }));
 
-// Set EJS as templating engine
-app.set('view engine', 'ejs');
+// Set EJS as templating engine and views directory
 app.set('views', path.join(__dirname, 'views'));
 
 // Protected route middleware
@@ -88,6 +89,7 @@ app.use('/search', requireAuth, searchRoutes);
 app.use('/admin', requireAuth, adminRoutes);
 app.use('/notifications', requireAuth, notificationsRouter);
 app.use('/projects', requireAuth, projectRoutes);
+
 app.use('/requests', (req, res, next) => {
     if (req.method === 'POST') {
         console.log('Requests POST route hit:', {
@@ -165,10 +167,11 @@ io.on('connection', (socket) => {
             });
             await message.save();
 
-            // Send to recipient
-            io.to(`user_${to}`).emit('newMessage', {
+            // Send to recipient (emit the same 'new message' event used elsewhere)
+            io.to(`user_${to}`).emit('new message', {
                 message: message,
-                from: from
+                from: from,
+                to: to
             });
 
             // Send back to sender
@@ -200,10 +203,17 @@ io.on('connection', (socket) => {
     });
 });
 
-// Start the server
+// Start the server after DB connection
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-    console.log(`Server is running on http://localhost:${PORT}`);
-});
+connectDB()
+    .then(() => {
+        server.listen(PORT, () => {
+            console.log(`Server is running on http://localhost:${PORT}`);
+        });
+    })
+    .catch(err => {
+        console.error('Failed to connect to DB, server not started');
+        process.exit(1);
+    });
 
 module.exports = app;
